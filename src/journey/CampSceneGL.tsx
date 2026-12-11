@@ -10,6 +10,7 @@ import {
   Group,
   Color,
   HalfFloatType,
+  UnsignedByteType,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
@@ -39,6 +40,7 @@ import type { SceneSpec } from '../data/adventures';
 import { reveal, storyStage } from './CampScene';
 import { musicLevel } from '../lib/audio';
 import { makeCast } from './cast3d/cast3d';
+import { noteScene } from '../lib/sceneDiag';
 import { normalFromAlpha, paintForest, paintForeground, paintGround, paintNearPine, paintPeaks, paintSky, PALETTE, type Hour } from './campArt';
 
 /*
@@ -141,6 +143,9 @@ const FRAG = /* glsl */ `
     gl_FragColor = vec4(mix(col, uHazeColor, uHaze), a);
   }`;
 
+/** Pourquoi la version WebGL rend la main : départ impossible, contexte perdu, cadre vide. */
+export type FailReason = 'start' | 'lost' | 'blank';
+
 interface Live {
   stageIndex: number;
   stageCount: number;
@@ -155,6 +160,7 @@ export default function CampSceneGL({
   setsDone,
   setsTotal,
   onFail,
+  bytes = false,
 }: {
   scene: SceneSpec;
   stageIndex: number;
@@ -162,7 +168,9 @@ export default function CampSceneGL({
   setsDone: number;
   setsTotal: number;
   /** WebGL a refusé ou s'est perdu : on rend la main à la version CSS. */
-  onFail: () => void;
+  onFail: (reason: FailReason, usedHalfFloat?: boolean) => void;
+  /** Forcer des images en octets (un premier essai en demi-flottants a donné un cadre vide). */
+  bytes?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const live = useRef<Live>({ stageIndex, stageCount, setsDone, setsTotal });
@@ -180,11 +188,22 @@ export default function CampSceneGL({
       renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power' });
     } catch {
       canvas.remove();
-      onFail();
+      onFail('start');
       return;
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = SRGBColorSpace;
+    // Les effets dessinent dans des images en demi-flottants. Tous les téléphones ne
+    // savent pas y rendre : sans l'extension, le cadre reste vide sans la moindre erreur.
+    // On le demande au lieu de le supposer, et on retombe sur des octets sinon.
+    const ext = renderer.extensions;
+    const halfFloatOk = !bytes && (ext.has('EXT_color_buffer_half_float') || ext.has('EXT_color_buffer_float'));
+    const gpu = (() => {
+      const g = renderer.getContext();
+      const dbg = g.getExtension('WEBGL_debug_renderer_info');
+      return dbg ? String(g.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : String(g.getParameter(g.RENDERER));
+    })();
+    noteScene(`WebGL ok · ${gpu} · images ${halfFloatOk ? 'en demi-flottants' : 'en octets'} · ${Math.round(window.devicePixelRatio * 10) / 10}x`);
 
     const scene = new Scene();
     const camera = new PerspectiveCamera(FOV, 1, 0.5, 200);
@@ -544,7 +563,10 @@ export default function CampSceneGL({
 
     // Les effets. Rayons et mise au point dans la même passe : deux passes
     // séparées lisaient et écrivaient la même texture.
-    const composer = keep(new EffectComposer(renderer, { frameBufferType: HalfFloatType, multisampling: 4 }));
+    const composer = keep(
+      // en octets, on garde l'anticrénelage : seul le format des images change
+      new EffectComposer(renderer, { frameBufferType: halfFloatOk ? HalfFloatType : UnsignedByteType, multisampling: 4 }),
+    );
     composer.addPass(new RenderPass(scene, camera));
     const godRays = new GodRaysEffect(camera, sun, { density: 0.95, decay: 0.92, weight: 0.32, exposure: 0.6, samples: 50, clampMax: 1, blur: true });
     const dof = new DepthOfFieldEffect(camera, { worldFocusRange: 5, bokehScale: 2.6, resolutionScale: 0.5 });
@@ -576,7 +598,7 @@ export default function CampSceneGL({
 
     const lost = (e: Event) => {
       e.preventDefault();
-      onFail();
+      onFail('lost');
     };
     canvas.addEventListener('webglcontextlost', lost);
 
@@ -589,6 +611,12 @@ export default function CampSceneGL({
     let raf = 0;
     let last = 0;
     let prevNow = performance.now();
+    let frames = 0;
+    let drawnTime = 0;
+    let counted = 0;
+    let prevDrawn = performance.now();   // le temps passé à dessiner, sans les moments cachés ou hors écran
+    let checked = false;
+    let measured = false;
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
@@ -674,6 +702,42 @@ export default function CampSceneGL({
       if (fireMesh && fire > 0) fireMesh.scale.y = 1 + Math.sin(now / 90) * 0.03 + Math.sin(now / 37) * 0.02;
 
       composer.render();
+
+      // Le contrôle du premier rendu : si, après une seconde et demie, l'image est
+      // entièrement noire, les effets ne s'affichent pas sur cet appareil — on le note
+      // et on rend la main à la version CSS plutôt que de laisser un cadre vide.
+      // Puis le rythme réel, mesuré une fois sur cinq secondes.
+      const step = now - prevDrawn;
+      prevDrawn = now;
+      // ne compter que les images dont l'intervalle est mesuré : une reprise après une
+      // pause (caché, hors écran) n'apporte ni temps ni image au rythme
+      // (une pause, c'est plus d'une seconde sans image ; un appareil lent en met moins)
+      if (frames > 0 && step < 1000) {
+        drawnTime += step;
+        counted += 1;
+      }
+      frames += 1;
+      // le contrôle attend 1,5 s de dessin réel, pas 1,5 s depuis le montage : caché au
+      // départ, il ne doit pas juger la toute première image, avant les peintures
+      if (!checked && drawnTime > 1500 && frames >= 12) {
+        checked = true;
+        const g = renderer.getContext();
+        const px = new Uint8Array(4 * 9);
+        const w = g.drawingBufferWidth, h = g.drawingBufferHeight;
+        let lit = 0;
+        for (let i = 0; i < 9; i++) {
+          g.readPixels(Math.floor((((i % 3) + 1) * w) / 4), Math.floor(((Math.floor(i / 3) + 1) * h) / 4), 1, 1, g.RGBA, g.UNSIGNED_BYTE, px.subarray(i * 4, i * 4 + 4));
+          if (px[i * 4]! + px[i * 4 + 1]! + px[i * 4 + 2]! > 6) lit += 1;
+        }
+        if (lit === 0) {
+          onFail('blank', halfFloatOk);
+          return;
+        }
+      }
+      if (!measured && drawnTime > 5000) {
+        measured = true;
+        noteScene(`rythme : ${Math.round(counted / (drawnTime / 1000))} images/s (plafond 24)`);
+      }
     };
     raf = requestAnimationFrame(frame);
 
@@ -684,6 +748,9 @@ export default function CampSceneGL({
       canvas.removeEventListener('webglcontextlost', lost);
       owned.forEach((o) => o.dispose());
       renderer.dispose();
+      // rendre le contexte tout de suite : iOS en limite le nombre, et la scène est
+      // remontée à chaque étape
+      renderer.forceContextLoss();
       canvas.remove();
     };
     // La scène se construit une fois ; l'étape et les séries passent par `live`.
