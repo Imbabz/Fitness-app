@@ -143,6 +143,9 @@ const FRAG = /* glsl */ `
     gl_FragColor = vec4(mix(col, uHazeColor, uHaze), a);
   }`;
 
+/** Pourquoi la version WebGL rend la main : départ impossible, contexte perdu, cadre vide. */
+export type FailReason = 'start' | 'lost' | 'blank';
+
 interface Live {
   stageIndex: number;
   stageCount: number;
@@ -157,6 +160,7 @@ export default function CampSceneGL({
   setsDone,
   setsTotal,
   onFail,
+  bytes = false,
 }: {
   scene: SceneSpec;
   stageIndex: number;
@@ -164,7 +168,9 @@ export default function CampSceneGL({
   setsDone: number;
   setsTotal: number;
   /** WebGL a refusé ou s'est perdu : on rend la main à la version CSS. */
-  onFail: () => void;
+  onFail: (reason: FailReason) => void;
+  /** Forcer des images en octets (un premier essai en demi-flottants a donné un cadre vide). */
+  bytes?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const live = useRef<Live>({ stageIndex, stageCount, setsDone, setsTotal });
@@ -182,7 +188,7 @@ export default function CampSceneGL({
       renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power' });
     } catch {
       canvas.remove();
-      onFail();
+      onFail('start');
       return;
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -191,13 +197,13 @@ export default function CampSceneGL({
     // savent pas y rendre : sans l'extension, le cadre reste vide sans la moindre erreur.
     // On le demande au lieu de le supposer, et on retombe sur des octets sinon.
     const ext = renderer.extensions;
-    const halfFloatOk = ext.has('EXT_color_buffer_half_float') || ext.has('EXT_color_buffer_float');
+    const halfFloatOk = !bytes && (ext.has('EXT_color_buffer_half_float') || ext.has('EXT_color_buffer_float'));
     const gpu = (() => {
       const g = renderer.getContext();
       const dbg = g.getExtension('WEBGL_debug_renderer_info');
       return dbg ? String(g.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : String(g.getParameter(g.RENDERER));
     })();
-    noteScene(`WebGL ok · ${gpu} · demi-flottants ${halfFloatOk ? 'oui' : 'non'} · ${Math.round(window.devicePixelRatio * 10) / 10}x`);
+    noteScene(`WebGL ok · ${gpu} · images ${halfFloatOk ? 'en demi-flottants' : 'en octets'} · ${Math.round(window.devicePixelRatio * 10) / 10}x`);
 
     const scene = new Scene();
     const camera = new PerspectiveCamera(FOV, 1, 0.5, 200);
@@ -558,7 +564,8 @@ export default function CampSceneGL({
     // Les effets. Rayons et mise au point dans la même passe : deux passes
     // séparées lisaient et écrivaient la même texture.
     const composer = keep(
-      new EffectComposer(renderer, halfFloatOk ? { frameBufferType: HalfFloatType, multisampling: 4 } : { frameBufferType: UnsignedByteType }),
+      // en octets, on garde l'anticrénelage : seul le format des images change
+      new EffectComposer(renderer, { frameBufferType: halfFloatOk ? HalfFloatType : UnsignedByteType, multisampling: 4 }),
     );
     composer.addPass(new RenderPass(scene, camera));
     const godRays = new GodRaysEffect(camera, sun, { density: 0.95, decay: 0.92, weight: 0.32, exposure: 0.6, samples: 50, clampMax: 1, blur: true });
@@ -591,7 +598,7 @@ export default function CampSceneGL({
 
     const lost = (e: Event) => {
       e.preventDefault();
-      onFail();
+      onFail('lost');
     };
     canvas.addEventListener('webglcontextlost', lost);
 
@@ -606,6 +613,8 @@ export default function CampSceneGL({
     let prevNow = performance.now();
     const started = performance.now();
     let frames = 0;
+    let drawnTime = 0;
+    let prevDrawn = performance.now();   // le temps passé à dessiner, sans les moments cachés ou hors écran
     let checked = false;
     let measured = false;
 
@@ -698,6 +707,9 @@ export default function CampSceneGL({
       // entièrement noire, les effets ne s'affichent pas sur cet appareil — on le note
       // et on rend la main à la version CSS plutôt que de laisser un cadre vide.
       // Puis le rythme réel, mesuré une fois sur cinq secondes.
+      const step = now - prevDrawn;
+      prevDrawn = now;
+      if (frames > 0 && step < 250) drawnTime += step;
       frames += 1;
       if (!checked && now - started > 1500) {
         checked = true;
@@ -710,14 +722,13 @@ export default function CampSceneGL({
           if (px[i * 4]! + px[i * 4 + 1]! + px[i * 4 + 2]! > 6) lit += 1;
         }
         if (lit === 0) {
-          noteScene('sortie WebGL vide (9 points noirs)');
-          onFail();
+          onFail('blank');
           return;
         }
       }
-      if (!measured && now - started > 6500) {
+      if (!measured && drawnTime > 5000) {
         measured = true;
-        noteScene(`rythme : ${Math.round((frames - 1) / ((now - started) / 1000))} images/s (plafond 24)`);
+        noteScene(`rythme : ${Math.round((frames - 1) / (drawnTime / 1000))} images/s (plafond 24)`);
       }
     };
     raf = requestAnimationFrame(frame);

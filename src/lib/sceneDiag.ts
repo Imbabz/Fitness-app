@@ -5,34 +5,35 @@
  * manque : c'est voulu (jamais d'écran blanc), mais sans trace, une panne sur un
  * téléphone est invisible de l'extérieur. On garde ici les dernières notes — la
  * carte graphique, les extensions dont dépendent les effets, la raison d'un repli,
- * le rythme d'images mesuré — en localStorage, sur l'appareil, jamais envoyées.
+ * le rythme d'images mesuré.
+ *
+ * En mémoire seulement, le temps de la session : l'état persistant de l'app tient
+ * dans une seule clé (CLAUDE.md), et un diagnostic se lit juste après la séance,
+ * dans la même session. Rien n'est stocké, rien n'est envoyé.
  */
-const KEY = 'ridge:scene-diag';
 const MAX = 24;
+const notes: string[] = [];
 
 export function noteScene(line: string): void {
-  try {
-    const prev: string[] = JSON.parse(localStorage.getItem(KEY) ?? '[]');
-    const stamp = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    prev.push(`${stamp}  ${line}`);
-    localStorage.setItem(KEY, JSON.stringify(prev.slice(-MAX)));
-  } catch {
-    // Stockage indisponible : le diagnostic se tait, la scène continue.
-  }
+  const stamp = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  // une même raison répétée d'étape en étape ne remplit pas le journal
+  if (notes.at(-1)?.endsWith(`  ${line}`)) return;
+  notes.push(`${stamp}  ${line}`);
+  if (notes.length > MAX) notes.splice(0, notes.length - MAX);
 }
 
 export function sceneNotes(): string[] {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '[]');
-  } catch {
-    return [];
-  }
+  return [...notes];
 }
 
 export function clearSceneNotes(): void {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    /* rien */
-  }
+  notes.length = 0;
 }
+
+/*
+ * Le repli, retenu pour la session. Journey remonte l'étape à chaque exercice : sans
+ * mémoire, chaque étape recréerait un contexte WebGL et repasserait 1,5 s de cadre
+ * noir avant de se rabattre. On essaie d'abord des images en octets (sans demi-
+ * flottants), puis, si le cadre reste vide, la version CSS jusqu'à la fin de la session.
+ */
+export const sceneFallback = { bytes: false, css: false };

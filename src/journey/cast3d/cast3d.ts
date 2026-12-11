@@ -174,6 +174,11 @@ interface Snapshot { q: Quaternion[]; root: Vector3 }
 export function makeCast(L: Light, groundY: number): Cast {
   const owned: Array<{ dispose: () => void }> = [];
   const keep = <T extends { dispose: () => void }>(x: T) => (owned.push(x), x);
+  // la scène peut être refermée pendant le chargement (repli, étape suivante) : on s'arrête là
+  let dead = false;
+  const alive = () => {
+    if (dead) throw new Error('scène refermée pendant le chargement');
+  };
   const clip = [new Plane(new Vector3(0, 1, 0), -groundY)];
   const loader = new TextureLoader();
   const tex = (url: string) => new Promise<Texture>((ok) => loader.load(url, (t) => { t.colorSpace = SRGBColorSpace; t.anisotropy = 4; ok(keep(t)); }));
@@ -291,6 +296,7 @@ export function makeCast(L: Light, groundY: number): Cast {
           }`,
       }),
     );
+    alive();
     rig = makeRig({ geometry: g, material: fMat, bonesDef: F_BONES });
     rig.mesh.frustumCulled = false;
     firmin.add(rig.mesh);
@@ -343,6 +349,7 @@ export function makeCast(L: Light, groundY: number): Cast {
           }`,
       }),
     );
+    alive();
     jr = makeJack({ geometry: h, material: jMat, bonesDef: J_BONES });
     jr.mesh.frustumCulled = false;
     jack.add(jr.mesh);
@@ -350,6 +357,7 @@ export function makeCast(L: Light, groundY: number): Cast {
     firmin.visible = jack.visible = true;
     noteScene(`Firmin et Jack chargés (${(F_GEO as Geo).n + (J_GEO as Geo).n} sommets)`);
   })().catch((e) => {
+    if (dead) return;   // refermée exprès : rien à signaler
     noteScene(`Firmin et Jack : échec du chargement — ${e instanceof Error ? e.message : String(e)}`);
     // Une erreur ici ne doit jamais emporter la clairière : la scène continue sans eux,
     // et la cause reste lisible dans la console.
@@ -416,7 +424,10 @@ export function makeCast(L: Light, groundY: number): Cast {
     jack,
     ready,
     update,
-    dispose: () => owned.forEach((o) => o.dispose()),
+    dispose: () => {
+      dead = true;
+      owned.forEach((o) => o.dispose());
+    },
   };
 }
 
