@@ -17,3 +17,12 @@ Rien ici n'entre dans l'app : ce sont les scripts qui fabriquent ses images.
 
 Le décor de la clairière n'a pas d'outil : il est peint en code, au chargement,
 dans `src/journey/campArt.ts`.
+
+- `icon/make_icon.py` — l'icône de l'app, écrite en SVG (la skill
+  `visual-language` : une marque d'identité est un SVG écrit à la main). Le soir
+  et la nuit dans une seule image : le soleil vermillon qui se couche derrière
+  la crête, la lune en face, et la crête tracée comme un coup de pinceau qui
+  enfle et s'amincit, éclairée par la lune. `python make_icon.py` écrit
+  `icon.svg` et `icon-maskable.svg` (soleil, lune et étoiles ramenés dans la
+  zone sûre d'Android ; les crêtes restent pleine page) ; les PNG de `public/`
+  en sont des rendus (512, 192, 180 pour iOS, 512 masquable).
