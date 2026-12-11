@@ -60,6 +60,10 @@ import J_DIMS from '../../assets/cast3d/jack-dims.json';
  * de gestes sont copiés tels quels depuis le prototype (Magellan/prototypes/firmin-3d) :
  * une nouvelle itération du modèle arrive ici par une copie, sans rien refaire.
  *
+ * Sur le téléphone, on charge leur version légère : la dernière subdivision de la
+ * topologie défaite (Magellan/prototypes/firmin-3d/lite.py), quatre fois moins de
+ * sommets (Firmin 104 000, Jack 26 000), mêmes os, même peinture, sommet pour sommet.
+ *
  * La peinture est projetée depuis les vues peintes (huit pour Firmin, cinq pour Jack),
  * puis éclairée par la lumière de la clairière — le ciel, le feu, le liseré tourné vers
  * le feu — avec les mêmes uniformes que les plans peints : tout le monde est éclairé
@@ -79,7 +83,9 @@ export interface Light {
 interface Geo { n: number; quads: number; lo: number[]; sc: number[] }
 
 async function fetchGz(url: string): Promise<Uint8Array> {
+  if (typeof DecompressionStream === 'undefined') throw new Error('DecompressionStream indisponible (iOS < 16.4)');
   const res = await fetch(url);
+  if (!res.ok || !res.body) throw new Error(`${url} : ${res.status}`);
   const stream = res.body!.pipeThrough(new DecompressionStream('gzip'));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
@@ -341,7 +347,11 @@ export function makeCast(L: Light, groundY: number): Cast {
     jack.add(jr.mesh);
     JG = makeJackGestures(jr);
     firmin.visible = jack.visible = true;
-  })();
+  })().catch((e) => {
+    // Une erreur ici ne doit jamais emporter la clairière : la scène continue sans eux,
+    // et la cause reste lisible dans la console.
+    console.error('[cast3d] Firmin et Jack n’ont pas pu se charger :', e);
+  });
 
   // ---------- d'un geste au suivant : un fondu de pose, jamais un saut ----------
   const BLEND = 0.7;

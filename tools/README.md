@@ -10,6 +10,9 @@ Rien ici n'entre dans l'app : ce sont les scripts qui fabriquent ses images.
   `jack5/`, renommées `firmin-*` / `jack-*`, les `.bin.gz` en `.bin`) dans
   `src/assets/cast3d/`. Les tests du prototype (collisions, fluidité, raccords des
   gestes : `test11.mjs`, `smooth-sprite.mjs`) restent la vérification.
+  L'app charge la **version légère** du modèle (dernière subdivision défaite par
+  `prototypes/firmin-3d/lite.py` : Firmin 104 000 sommets au lieu de 417 000, Jack
+  26 000) ; c'est elle qu'on copie, depuis `lite/lite-firmin-2/` et `lite/lite-jack-2/`.
 - `firmin.py`, `jack.py` — la génération précédente (modèle tourné dans Blender,
   rendu en planches de sprites). Gardés pour mémoire ; l'app ne les utilise plus.
 - `make_normal.py` — la carte de normales d'une image peinte, pour que la
