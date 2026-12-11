@@ -16,8 +16,9 @@ const notes: string[] = [];
 
 export function noteScene(line: string): void {
   const stamp = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  // une même raison répétée d'étape en étape ne remplit pas le journal
-  if (notes.at(-1)?.endsWith(`  ${line}`)) return;
+  // chaque constat une seule fois, à sa première occurrence : une raison de repli notée
+  // à la première étape ne se fait pas chasser par les notes des étapes suivantes
+  if (notes.some((n) => n.endsWith(`  ${line}`))) return;
   notes.push(`${stamp}  ${line}`);
   if (notes.length > MAX) notes.splice(0, notes.length - MAX);
 }
@@ -37,3 +38,17 @@ export function clearSceneNotes(): void {
  * flottants), puis, si le cadre reste vide, la version CSS jusqu'à la fin de la session.
  */
 export const sceneFallback = { bytes: false, css: false };
+
+/** WebGL 2 existe-t-il ici ? Mesuré une fois, et le contexte d'essai rendu aussitôt. */
+let probed: boolean | null = null;
+export function webglAvailable(): boolean {
+  if (probed !== null) return probed;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    probed = !!gl;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch {
+    probed = false;
+  }
+  return probed;
+}

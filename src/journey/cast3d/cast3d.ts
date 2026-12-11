@@ -173,9 +173,13 @@ interface Snapshot { q: Quaternion[]; root: Vector3 }
 
 export function makeCast(L: Light, groundY: number): Cast {
   const owned: Array<{ dispose: () => void }> = [];
-  const keep = <T extends { dispose: () => void }>(x: T) => (owned.push(x), x);
-  // la scène peut être refermée pendant le chargement (repli, étape suivante) : on s'arrête là
   let dead = false;
+  const keep = <T extends { dispose: () => void }>(x: T) => {
+    if (dead) x.dispose();   // arrivé après la fermeture : rendu aussitôt
+    else owned.push(x);
+    return x;
+  };
+  // la scène peut être refermée pendant le chargement (repli, étape suivante) : on s'arrête là
   const alive = () => {
     if (dead) throw new Error('scène refermée pendant le chargement');
   };
@@ -241,7 +245,9 @@ export function makeCast(L: Light, groundY: number): Cast {
   const ready = (async () => {
     // ---------- Firmin ----------
     const [pos, idx, skin, vis, col] = await Promise.all([fPos, fIdx, fSkin, fVis, fCol].map(fetchGz));
+    alive();
     await pause();
+    alive();
     const g = keep(decode(F_GEO as Geo, pos!, idx!, skin!));
     const n = (F_GEO as Geo).n;
     const va = new Uint8Array(n * 4), vb = new Uint8Array(n * 4), vc = new Uint8Array(n * 3);
@@ -255,6 +261,7 @@ export function makeCast(L: Light, groundY: number): Cast {
     const views = F_VIEWS as { H: number; NZ: number; views: Record<string, { w: number; axis: number }> };
     const align = F_ALIGN as Record<string, { dx: number; sx: number }>;
     const T = await Promise.all([fA0, fA45, fA90, fA135, fA180, fA225, fA270, fA315].map(tex));
+    alive();
     const U: Record<string, IUniform> = { ...lightUniforms(L), uPx: { value: views.H / views.NZ } };
     ['0', '45', '90', '135', '180', '225', '270', '315'].forEach((k, i) => {
       U['t' + k] = { value: T[i] };
@@ -302,10 +309,13 @@ export function makeCast(L: Light, groundY: number): Cast {
     firmin.add(rig.mesh);
     FG = makeFirminGestures(rig).gestures;
     await pause();
+    alive();
 
     // ---------- Jack ----------
     const [jp, ji, js, jv, jc] = await Promise.all([jPos, jIdx, jSkin, jVis, jCol].map(fetchGz));
+    alive();
     await pause();
+    alive();
     const h = keep(decode(J_GEO as Geo, jp!, ji!, js!));
     const m = (J_GEO as Geo).n;
     const ja = new Uint8Array(m * 4), jt = new Uint8Array(m), jcol = new Uint8Array(m * 3);
@@ -318,6 +328,7 @@ export function makeCast(L: Light, groundY: number): Cast {
     h.setAttribute('aVisT', new Uint8BufferAttribute(jt, 1, true));
     h.setAttribute('aCol', new Uint8BufferAttribute(jcol, 3, true));
     const [tS, tS2, tB, tF, tT] = await Promise.all([jSide, jSideR, jBack, jFront, jTop].map(tex));
+    alive();
     const D = J_DIMS as { LEN: number; HGT: number; WID: number; S: number };
     const jMat = keep(
       new ShaderMaterial({

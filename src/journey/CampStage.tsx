@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
 import type { SceneSpec } from '../data/adventures';
 import { CampScene } from './CampScene';
-import { noteScene, sceneFallback } from '../lib/sceneDiag';
+import { noteScene, sceneFallback, webglAvailable } from '../lib/sceneDiag';
 import type { FailReason } from './CampSceneGL';
 
 /*
@@ -19,15 +19,6 @@ import type { FailReason } from './CampSceneGL';
 
 const CampSceneGL = lazy(() => import('./CampSceneGL'));
 
-function webglAvailable(): boolean {
-  try {
-    const c = document.createElement('canvas');
-    return !!c.getContext('webgl2');
-  } catch {
-    return false;
-  }
-}
-
 function reducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
@@ -40,7 +31,6 @@ class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, {
   }
   componentDidCatch(error: unknown) {
     noteScene(`repli CSS : erreur — ${error instanceof Error ? error.message : String(error)}`);
-    sceneFallback.css = true;
   }
   render() {
     return this.state.failed ? this.props.fallback : this.props.children;
@@ -67,21 +57,24 @@ export function CampStage(props: {
   const [attempt, setAttempt] = useState(0);
   const css = <CampScene {...props} />;
   if (!gl) return css;
-  const fail = (reason: FailReason) => {
-    if (reason === 'blank' && !sceneFallback.bytes) {
+  const fail = (reason: FailReason, usedHalfFloat = false) => {
+    // Un cadre vide en demi-flottants : un essai en octets, une seule fois.
+    if (reason === 'blank' && usedHalfFloat && !sceneFallback.bytes) {
       noteScene('cadre vide avec les demi-flottants : nouvel essai en octets');
       sceneFallback.bytes = true;
       setAttempt((a) => a + 1);
       return;
     }
-    noteScene(
-      reason === 'blank'
-        ? 'repli CSS : cadre vide, même en octets'
-        : reason === 'lost'
-          ? 'repli CSS : contexte WebGL perdu'
-          : 'repli CSS : WebGL n’a pas pu démarrer',
-    );
-    sceneFallback.css = true;
+    if (reason === 'blank') {
+      // Seul le cadre vide est retenu pour la session : c'est un défaut de l'appareil,
+      // et le refaire à chaque étape coûterait 1,5 s de noir à chaque fois.
+      noteScene('repli CSS pour la séance : cadre vide, même en octets');
+      sceneFallback.css = true;
+    } else {
+      // Un contexte perdu (téléphone verrouillé, autre app) ou un départ raté : cette
+      // étape seulement — la suivante réessaie.
+      noteScene(reason === 'lost' ? 'repli CSS pour cette étape : contexte WebGL perdu' : 'repli CSS pour cette étape : WebGL n’a pas pu démarrer');
+    }
     setGl(false);
   };
   return (

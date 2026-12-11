@@ -168,7 +168,7 @@ export default function CampSceneGL({
   setsDone: number;
   setsTotal: number;
   /** WebGL a refusé ou s'est perdu : on rend la main à la version CSS. */
-  onFail: (reason: FailReason) => void;
+  onFail: (reason: FailReason, usedHalfFloat?: boolean) => void;
   /** Forcer des images en octets (un premier essai en demi-flottants a donné un cadre vide). */
   bytes?: boolean;
 }) {
@@ -611,9 +611,9 @@ export default function CampSceneGL({
     let raf = 0;
     let last = 0;
     let prevNow = performance.now();
-    const started = performance.now();
     let frames = 0;
     let drawnTime = 0;
+    let counted = 0;
     let prevDrawn = performance.now();   // le temps passé à dessiner, sans les moments cachés ou hors écran
     let checked = false;
     let measured = false;
@@ -709,9 +709,17 @@ export default function CampSceneGL({
       // Puis le rythme réel, mesuré une fois sur cinq secondes.
       const step = now - prevDrawn;
       prevDrawn = now;
-      if (frames > 0 && step < 250) drawnTime += step;
+      // ne compter que les images dont l'intervalle est mesuré : une reprise après une
+      // pause (caché, hors écran) n'apporte ni temps ni image au rythme
+      // (une pause, c'est plus d'une seconde sans image ; un appareil lent en met moins)
+      if (frames > 0 && step < 1000) {
+        drawnTime += step;
+        counted += 1;
+      }
       frames += 1;
-      if (!checked && now - started > 1500) {
+      // le contrôle attend 1,5 s de dessin réel, pas 1,5 s depuis le montage : caché au
+      // départ, il ne doit pas juger la toute première image, avant les peintures
+      if (!checked && drawnTime > 1500 && frames >= 12) {
         checked = true;
         const g = renderer.getContext();
         const px = new Uint8Array(4 * 9);
@@ -722,13 +730,13 @@ export default function CampSceneGL({
           if (px[i * 4]! + px[i * 4 + 1]! + px[i * 4 + 2]! > 6) lit += 1;
         }
         if (lit === 0) {
-          onFail('blank');
+          onFail('blank', halfFloatOk);
           return;
         }
       }
       if (!measured && drawnTime > 5000) {
         measured = true;
-        noteScene(`rythme : ${Math.round((frames - 1) / (drawnTime / 1000))} images/s (plafond 24)`);
+        noteScene(`rythme : ${Math.round(counted / (drawnTime / 1000))} images/s (plafond 24)`);
       }
     };
     raf = requestAnimationFrame(frame);
@@ -740,6 +748,9 @@ export default function CampSceneGL({
       canvas.removeEventListener('webglcontextlost', lost);
       owned.forEach((o) => o.dispose());
       renderer.dispose();
+      // rendre le contexte tout de suite : iOS en limite le nombre, et la scène est
+      // remontée à chaque étape
+      renderer.forceContextLoss();
       canvas.remove();
     };
     // La scène se construit une fois ; l'étape et les séries passent par `live`.
