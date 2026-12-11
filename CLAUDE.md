@@ -194,11 +194,13 @@ These are not preferences. Breaking them breaks the product.
   No animation libraries, no Lottie, no GIFs, no video.
 - The story scene is a WebGL multiplane camera (`CampSceneGL`): painted 2D
   layers placed at real depths, lit through per-image normal maps, with depth
-  of field, light rays and bloom. Firmin and Jack are the live, skinned 3D models of the evening scene
-  (`journey/cast3d/`): `rig.js`, `jack-rig.js` and `gestures.js` are copied
-  verbatim from `Magellan/prototypes/firmin-3d`, so a new iteration of the model
-  reaches the app by copying files, never by re-rendering anything. Their data
-  (about 8 MB) is fetched only when the camp scene opens. Never video. It renders at 24 fps at most and stops when
+  of field, light rays and bloom. Firmin and Jack are the live, skinned 3D
+  models of the evening scene (`journey/cast3d/`), lit by the same uniforms as
+  the painted layers. `rig.js`, `jack-rig.js` and `gestures.js` are copied
+  verbatim from `Magellan/prototypes/firmin-3d`, so a new iteration of the
+  model reaches the app by copying files, never by re-rendering anything. Their
+  data (about 8 MB) is precached like every asset but only decoded when the
+  camp scene opens. Never video. It renders at 24 fps at most and stops when
   off screen or hidden. The CSS scene (`CampScene`) is the fallback: shown
   while the module loads, without WebGL, on context loss, and under
   `prefers-reduced-motion`. Keep both working.
