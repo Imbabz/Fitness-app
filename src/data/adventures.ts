@@ -34,10 +34,8 @@ import fKneelC from '../assets/adventures/firmin/kneel_blow-c.webp';
 import fKneelN from '../assets/adventures/firmin/kneel_blow-n.webp';
 import fFluteC from '../assets/adventures/firmin/flute-c.webp';
 import fFluteN from '../assets/adventures/firmin/flute-n.webp';
-import jTrotC from '../assets/adventures/jack/trot-c.webp';
-import jTrotN from '../assets/adventures/jack/trot-n.webp';
-import jSitC from '../assets/adventures/jack/sit-c.webp';
-import jSitN from '../assets/adventures/jack/sit-n.webp';
+import jWatchC from '../assets/adventures/jack/watch-c.webp';
+import jWatchN from '../assets/adventures/jack/watch-n.webp';
 import jLieC from '../assets/adventures/jack/lie-c.webp';
 import jLieN from '../assets/adventures/jack/lie-n.webp';
 import { FIRMIN_ASPECT, JACK_ASPECT, JACK_H } from './characters';
@@ -310,7 +308,7 @@ const CAMP: Adventure = {
   // Deux lignes au plus, au présent. Firmin fait des gestes d'histoire, jamais
   // ceux de l'exercice : la démonstration, c'est la vignette.
   beats: {
-    'd-cat-cow': 'Firmin reaches the clearing as the light goes. Jack runs ahead through the heather.',
+    'd-cat-cow': 'Firmin reaches the clearing as the light goes. Jack is already there, lying in the heather.',
     'd-cobra': 'He unrolls the canvas and lifts the ridge pole. The tent rises, slowly.',
     'd-deadbug': 'One peg, then the opposite one. Jack watches every blow.',
     'd-side-plank': 'A guy line pulled taut, then the other. The tent stands still in the wind.',
@@ -334,7 +332,7 @@ const CAMP: Adventure = {
       { src: feu, x: 66, bottom: 8, h: 96, depth: 0.8, at: 5 / 6, glow: true },
     ],
     poses: [],
-    // Firmin et Jack, rendus depuis leurs modèles 3D (tools/firmin.py, tools/jack.py).
+    // Firmin et Jack, rendus depuis leurs modèles v11 (voir tools/README.md).
     characters: [
       {
         actions: {
@@ -346,9 +344,10 @@ const CAMP: Adventure = {
         },
         plan: ['walk', 'idle', 'hammer', 'hammer', 'idle', 'kneel', 'flute'],
         musical: ['flute'],
+        // 16 images à 8 par seconde : des boucles de 2 s, assez longues pour un souffle
         cols: 4,
-        rows: 3,
-        fps: 10,
+        rows: 4,
+        fps: 8,
         frameAspect: FIRMIN_ASPECT,
         x: 49,
         h: 124,
@@ -356,17 +355,19 @@ const CAMP: Adventure = {
       },
       {
         actions: {
-          trot: { c: jTrotC, n: jTrotN },
-          sit: { c: jSitC, n: jSitN },
+          // Jack est sculpté couché (Firmin v11 / Jack v5) : il le reste toute l'histoire, et
+          // lève la tête quand il y a quelque chose à regarder — les piquets, la flamme.
+          watch: { c: jWatchC, n: jWatchN },
           lie: { c: jLieC, n: jLieN },
         },
-        plan: ['trot', 'sit', 'sit', 'lie', 'sit', 'lie', 'lie'],
+        plan: ['watch', 'watch', 'watch', 'lie', 'lie', 'watch', 'lie'],
         cols: 4,
-        rows: 3,
-        fps: 9,
+        rows: 4,
+        fps: 8,
         frameAspect: JACK_ASPECT,
-        // À gauche de Firmin, devant la tente : jamais sous lui quand il s'assoit.
-        x: 40,
+        // À gauche de Firmin, devant la tente : couché, il est plus long qu'assis, et
+        // ne doit jamais toucher les pieds de Firmin, ni sa bûche quand il s'assied.
+        x: 30,
         h: JACK_H,
         depth: 0.8,
       },

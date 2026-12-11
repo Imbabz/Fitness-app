@@ -2,15 +2,22 @@
 
 Rien ici n'entre dans l'app : ce sont les scripts qui fabriquent ses images.
 
-- `firmin.py`, `jack.py` — Firmin et son chien Jack : modèle, squelette, gestes,
-  rendu en sprites (couleur + normales, sans contour) avec Blender sans écran.
-  `pip install bpy==5.0.1` dans un environnement à part, puis
-  `FRAMES=12 RES=320 python firmin.py -- <sortie> idle walk hammer kneel_blow flute`
-  et `FRAMES=12 RES=320 python jack.py -- <sortie> trot sit lie`.
-  `PREVIEW=1` rend une seule image en grand ; `SIDE=1` la vue de profil, pour
-  régler une pose. Les images sont ensuite recadrées sur une boîte commune par
-  personnage et assemblées en planches 4×3 (`src/assets/adventures/firmin/`,
-  `.../jack/`), et leurs proportions reportées dans `src/data/characters.ts`.
+- **Firmin et Jack (planches actuelles)** — rendues depuis les modèles v11 de
+  Firmin et v5 de Jack, ceux de la scène du soir (pièces séparées liées chacune
+  à leurs os, collisions vérifiées). La chaîne vit dans le dépôt Magellan,
+  `prototypes/firmin-3d/` : `gestures.js` (les gestes en boucle sur le squelette
+  v11 : marcher avec le bâton, attendre, planter un piquet, souffler sur le feu,
+  jouer de la flûte ; Jack couché qui se repose ou lève la tête), `sprite.js` (la
+  couleur peinte sans lumière et les normales en espace caméra, caméra
+  orthographique commune aux deux personnages, le sol coupe ce qui passe dessous),
+  `make-sheets.mjs` (16 images par geste, recadrées sur une boîte commune par
+  personnage, assemblées en planches 4×4). Les bras contournent le buste et la
+  barbe (même capsules que la scène) ; chaque boucle se raccorde à 0 mm.
+  `bash build-sprite.sh && node make-sheets.mjs 200`, puis copier `sheets/` dans
+  `src/assets/adventures/` et reporter les tailles de `sheets/meta.json` dans
+  `src/data/characters.ts`.
+- `firmin.py`, `jack.py` — la génération précédente (modèle tourné dans Blender,
+  sprites 4×3). Gardés pour mémoire ; ils ne produisent plus les planches de l'app.
 - `make_normal.py` — la carte de normales d'une image peinte, pour que la
   scène WebGL l'éclaire : `python make_normal.py <image> <sortie> [force]`
   (numpy + Pillow).
