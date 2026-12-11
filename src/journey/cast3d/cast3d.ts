@@ -21,6 +21,7 @@ import {
 import { makeRig, type Rig } from './rig';
 import { makeJack, type JackRig } from './jack-rig';
 import { makeFirminGestures, makeJackGestures, type Props, type Seg } from './gestures';
+import { noteScene } from '../../lib/sceneDiag';
 import fPos from '../../assets/cast3d/firmin-pos.bin?url';
 import fIdx from '../../assets/cast3d/firmin-idx.bin?url';
 import fSkin from '../../assets/cast3d/firmin-skin.bin?url';
@@ -347,7 +348,9 @@ export function makeCast(L: Light, groundY: number): Cast {
     jack.add(jr.mesh);
     JG = makeJackGestures(jr);
     firmin.visible = jack.visible = true;
+    noteScene(`Firmin et Jack chargés (${(F_GEO as Geo).n + (J_GEO as Geo).n} sommets)`);
   })().catch((e) => {
+    noteScene(`Firmin et Jack : échec du chargement — ${e instanceof Error ? e.message : String(e)}`);
     // Une erreur ici ne doit jamais emporter la clairière : la scène continue sans eux,
     // et la cause reste lisible dans la console.
     console.error('[cast3d] Firmin et Jack n’ont pas pu se charger :', e);

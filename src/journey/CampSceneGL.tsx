@@ -10,6 +10,7 @@ import {
   Group,
   Color,
   HalfFloatType,
+  UnsignedByteType,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
@@ -39,6 +40,7 @@ import type { SceneSpec } from '../data/adventures';
 import { reveal, storyStage } from './CampScene';
 import { musicLevel } from '../lib/audio';
 import { makeCast } from './cast3d/cast3d';
+import { noteScene } from '../lib/sceneDiag';
 import { normalFromAlpha, paintForest, paintForeground, paintGround, paintNearPine, paintPeaks, paintSky, PALETTE, type Hour } from './campArt';
 
 /*
@@ -185,6 +187,17 @@ export default function CampSceneGL({
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = SRGBColorSpace;
+    // Les effets dessinent dans des images en demi-flottants. Tous les téléphones ne
+    // savent pas y rendre : sans l'extension, le cadre reste vide sans la moindre erreur.
+    // On le demande au lieu de le supposer, et on retombe sur des octets sinon.
+    const ext = renderer.extensions;
+    const halfFloatOk = ext.has('EXT_color_buffer_half_float') || ext.has('EXT_color_buffer_float');
+    const gpu = (() => {
+      const g = renderer.getContext();
+      const dbg = g.getExtension('WEBGL_debug_renderer_info');
+      return dbg ? String(g.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : String(g.getParameter(g.RENDERER));
+    })();
+    noteScene(`WebGL ok · ${gpu} · demi-flottants ${halfFloatOk ? 'oui' : 'non'} · ${Math.round(window.devicePixelRatio * 10) / 10}x`);
 
     const scene = new Scene();
     const camera = new PerspectiveCamera(FOV, 1, 0.5, 200);
@@ -544,7 +557,9 @@ export default function CampSceneGL({
 
     // Les effets. Rayons et mise au point dans la même passe : deux passes
     // séparées lisaient et écrivaient la même texture.
-    const composer = keep(new EffectComposer(renderer, { frameBufferType: HalfFloatType, multisampling: 4 }));
+    const composer = keep(
+      new EffectComposer(renderer, halfFloatOk ? { frameBufferType: HalfFloatType, multisampling: 4 } : { frameBufferType: UnsignedByteType }),
+    );
     composer.addPass(new RenderPass(scene, camera));
     const godRays = new GodRaysEffect(camera, sun, { density: 0.95, decay: 0.92, weight: 0.32, exposure: 0.6, samples: 50, clampMax: 1, blur: true });
     const dof = new DepthOfFieldEffect(camera, { worldFocusRange: 5, bokehScale: 2.6, resolutionScale: 0.5 });
@@ -589,6 +604,10 @@ export default function CampSceneGL({
     let raf = 0;
     let last = 0;
     let prevNow = performance.now();
+    const started = performance.now();
+    let frames = 0;
+    let checked = false;
+    let measured = false;
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
@@ -674,6 +693,32 @@ export default function CampSceneGL({
       if (fireMesh && fire > 0) fireMesh.scale.y = 1 + Math.sin(now / 90) * 0.03 + Math.sin(now / 37) * 0.02;
 
       composer.render();
+
+      // Le contrôle du premier rendu : si, après une seconde et demie, l'image est
+      // entièrement noire, les effets ne s'affichent pas sur cet appareil — on le note
+      // et on rend la main à la version CSS plutôt que de laisser un cadre vide.
+      // Puis le rythme réel, mesuré une fois sur cinq secondes.
+      frames += 1;
+      if (!checked && now - started > 1500) {
+        checked = true;
+        const g = renderer.getContext();
+        const px = new Uint8Array(4 * 9);
+        const w = g.drawingBufferWidth, h = g.drawingBufferHeight;
+        let lit = 0;
+        for (let i = 0; i < 9; i++) {
+          g.readPixels(Math.floor((((i % 3) + 1) * w) / 4), Math.floor(((Math.floor(i / 3) + 1) * h) / 4), 1, 1, g.RGBA, g.UNSIGNED_BYTE, px.subarray(i * 4, i * 4 + 4));
+          if (px[i * 4]! + px[i * 4 + 1]! + px[i * 4 + 2]! > 6) lit += 1;
+        }
+        if (lit === 0) {
+          noteScene('sortie WebGL vide (9 points noirs)');
+          onFail();
+          return;
+        }
+      }
+      if (!measured && now - started > 6500) {
+        measured = true;
+        noteScene(`rythme : ${Math.round((frames - 1) / ((now - started) / 1000))} images/s (plafond 24)`);
+      }
     };
     raf = requestAnimationFrame(frame);
 

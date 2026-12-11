@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
 import type { SceneSpec } from '../data/adventures';
 import { CampScene } from './CampScene';
+import { noteScene } from '../lib/sceneDiag';
 
 /*
  * Quelle clairière montrer.
@@ -36,6 +37,9 @@ class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, {
   static getDerivedStateFromError() {
     return { failed: true };
   }
+  componentDidCatch(error: unknown) {
+    noteScene(`repli CSS : erreur — ${error instanceof Error ? error.message : String(error)}`);
+  }
   render() {
     return this.state.failed ? this.props.fallback : this.props.children;
   }
@@ -49,7 +53,13 @@ export function CampStage(props: {
   setsTotal: number;
   mode: 'day' | 'night';
 }) {
-  const [gl, setGl] = useState(() => webglAvailable() && !reducedMotion());
+  const [gl, setGl] = useState(() => {
+    const webgl = webglAvailable();
+    const reduce = reducedMotion();
+    if (!webgl) noteScene('repli CSS : WebGL 2 indisponible');
+    if (reduce) noteScene('repli CSS : « Réduire les animations » est activé');
+    return webgl && !reduce;
+  });
   const css = <CampScene {...props} />;
   if (!gl) return css;
   return (
@@ -61,7 +71,10 @@ export function CampStage(props: {
           stageCount={props.stageCount}
           setsDone={props.setsDone}
           setsTotal={props.setsTotal}
-          onFail={() => setGl(false)}
+          onFail={() => {
+            noteScene('repli CSS : contexte WebGL perdu ou sortie vide');
+            setGl(false);
+          }}
         />
       </Suspense>
     </Fallback>

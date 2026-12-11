@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../state/AppStateContext';
 import { exportState, flushState, importState } from '../state/store';
 import { todayKey } from '../lib/time';
+import { clearSceneNotes, sceneNotes } from '../lib/sceneDiag';
 import { AmbientPicker } from '../components/AmbientPicker';
 import { BlockAmbient } from '../components/BlockAmbient';
 import { Library } from '../components/Library';
@@ -173,6 +174,10 @@ export function Settings() {
 
       <Group title="Library">
         <Library />
+      </Group>
+
+      <Group title="Story scene">
+        <SceneDiagnostics />
       </Group>
 
       <Group title="Data">
@@ -350,3 +355,34 @@ function Toggle({
     </Row>
   );
 }
+
+/**
+ * Ce que la scène 3D a fait sur ce téléphone (lib/sceneDiag.ts) : la carte graphique,
+ * la raison d'un repli sur la version CSS, le rythme d'images. Rien n'est envoyé ;
+ * c'est fait pour être lu, ou capturé à l'écran.
+ */
+function SceneDiagnostics() {
+  const [notes, setNotes] = useState(() => sceneNotes());
+  return (
+    <div className="space-y-2 p-3">
+      {notes.length === 0 ? (
+        <p className="text-xs text-faint">Nothing recorded yet. Open the evening routine, then come back here.</p>
+      ) : (
+        <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-lg bg-raised p-2 text-[11px] leading-relaxed text-muted">
+          {notes.join('\n')}
+        </pre>
+      )}
+      <button
+        type="button"
+        onClick={() => {
+          clearSceneNotes();
+          setNotes([]);
+        }}
+        className="h-11 rounded-lg bg-raised px-4 text-sm font-medium text-ink active:opacity-80"
+      >
+        Clear
+      </button>
+    </div>
+  );
+}
+
