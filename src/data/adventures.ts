@@ -281,6 +281,7 @@ const CAMP: Adventure = {
   plates: { rest: campRepos, summit: campSommet },
   passage: {
     mobility: 'A clearing at dusk.',
+    main: 'A clearing at dusk.',
     spine: 'A small flame.',
   },
   // Deux lignes au plus, au présent. Firmin fait des gestes d'histoire, jamais
@@ -293,6 +294,10 @@ const CAMP: Adventure = {
     'd-bird-dog': 'He gathers dry wood at the edge of the pines. Jack settles down to wait.',
     'd-wall-glides': 'He kneels and blows on the kindling, gently. A first small flame.',
     'd-jefferson': 'Firmin sits by the fire and takes out his flute. Jack sleeps, and the night listens.',
+  },
+  // La séance de maman n'a pas d'écho par exercice : un écho pour tout le bloc.
+  blockBeats: {
+    main: 'Firmin makes camp for the night, one thing at a time. Jack keeps him company.',
   },
   rest: 'He pours tea from the copper pot and waits.',
   figures: {},
@@ -346,6 +351,8 @@ function eveningIndex(date: Date): number {
 }
 
 export function adventureFor(sessionId: string, startedAt: Date = new Date()): Adventure | undefined {
+  // La séance de maman, le soir aussi : le camp de Firmin, étalé sur ses trois tours.
+  if (sessionId === 'maman') return CAMP;
   if (sessionId === 'daily') {
     return CAMP_EVERY_EVENING || eveningIndex(startedAt) === 1 ? CAMP : GRUE;
   }

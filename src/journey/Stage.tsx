@@ -117,6 +117,28 @@ export function Stage({
     state.activeSession ? new Date(state.activeSession.startedAt) : undefined,
   );
   const beat = adventure && beatFor(adventure, exercise.id, exercise.block);
+  // L'histoire avance d'étape en étape. Dans un circuit, les mêmes étapes reviennent à
+  // chaque tour : l'histoire, elle, continue — le tour en cours décale la position, si
+  // bien que trois tours de cinq stations racontent quinze moments, pas trois fois cinq.
+  const stations = session.exercises.filter((e) => e.circuit);
+  const station = stations.findIndex((e) => e.id === exercise.id);
+  const story =
+    exercise.circuit && station >= 0
+      ? {
+          index:
+            session.exercises.indexOf(stations[0]!) +
+            Math.min(setIndex, exercise.sets - 1) * stations.length +
+            station,
+          count: session.exercises.length - stations.length + stations.length * exercise.sets,
+          setsDone: 0,
+          setsTotal: 1,
+        }
+      : {
+          index: stageIndex,
+          count: session.exercises.length,
+          setsDone: Math.min(setIndex, exercise.sets),
+          setsTotal: exercise.sets,
+        };
   const figure = adventure?.figures[exercise.animation] ?? exercise.animation;
   // A prescribed tempo is an instruction, so the figure moves at it.
   const loopSeconds = exercise.tempo ? exercise.tempo.down + exercise.tempo.up : undefined;
@@ -167,10 +189,10 @@ export function Stage({
             {adventure.scene ? (
               <CampStage
                 scene={adventure.scene}
-                stageIndex={stageIndex}
-                stageCount={session.exercises.length}
-                setsDone={Math.min(setIndex, exercise.sets)}
-                setsTotal={exercise.sets}
+                stageIndex={story.index}
+                stageCount={story.count}
+                setsDone={story.setsDone}
+                setsTotal={story.setsTotal}
                 mode={state.mode}
               />
             ) : (
