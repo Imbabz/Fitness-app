@@ -35,6 +35,12 @@ These are not preferences. Breaking them breaks the product.
    transcribed from a physiotherapist's printed programme (UCL, Pré-EDD). The
    McGill curl-up was proposed and **declined**.
 
+   Separately, five items prefixed `m-` live in their own pool
+   (`src/data/maman.ts`), not in `EXERCISES`: the owner's mother's leg
+   rehabilitation circuit, added at the owner's request as its own fixed evening
+   session. They are outside the pickers on purpose and the session cannot be
+   edited — the same standing as the `p-` items, someone else's prescription.
+
    A request for a new exercise is sometimes a request for one that already
    exists. The seated sciatic slider was asked for and was already in the
    library as `d-nerve-glide`; adding a second copy would have split its logged

@@ -1,7 +1,7 @@
 import { ArrowRight, Check, Clock, Flame, Moon, Repeat, TriangleAlert } from 'lucide-react';
 import type { Session } from '../types';
 import { useApp } from '../state/AppStateContext';
-import { GYM_SESSIONS } from '../data/sessions';
+import { EXTRA_NIGHT_SESSIONS, GYM_SESSIONS } from '../data/sessions';
 import { dailyDoneToday, isTrainingDense, nextSession, tunedSession } from '../state/selectors';
 import { WeekStrip } from '../components/WeekStrip';
 import { ExerciseAnimation } from '../animations/registry';
@@ -57,6 +57,30 @@ export function Home({
             resuming={resuming === 'daily'}
           />
           <StreakLine />
+          {EXTRA_NIGHT_SESSIONS.map((seed) => {
+            const s = tunedSession(state, seed.id) ?? seed;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => onOpen(s)}
+                className="flex min-h-[3.5rem] w-full items-center gap-2.5 rounded-card border border-line/60 bg-surface px-3 py-2 text-left active:bg-raised"
+              >
+                <span className="shrink-0 text-accent">
+                  <ExerciseAnimation animation={s.exercises[0]?.animation ?? 'hinge'} size={36} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[0.8125rem] font-semibold text-ink">
+                    {resuming === s.id ? `Resume · ${s.title}` : s.title}
+                  </span>
+                  <span className="block truncate text-[0.6875rem] text-faint">
+                    {s.durationMin} min · {s.subtitle}
+                  </span>
+                </span>
+                <ArrowRight size={17} className="shrink-0 text-faint" />
+              </button>
+            );
+          })}
           <TomorrowPreview session={upNext} />
         </>
       ) : (

@@ -689,6 +689,92 @@ const momongaPullup = ({ size, className }: AnimProps) => (
   </Figure>
 );
 
+// ── Night · Rééducation maman ──────────────────────────────────────────────
+
+/** Side view, facing right. Thigh rotates about the hip, shin nested about
+ *  the knee and counter-rotated so the lower leg hangs plumb at 90°. */
+const kneeRaise =
+  (step: boolean) =>
+  ({ size, className }: AnimProps) => (
+    <Figure size={size} loop={3} className={className}>
+      <Ground />
+      {step && (
+        <Prop>
+          <polyline points="46,56 46,48 54,48 54,40 60,40" />
+        </Prop>
+      )}
+      <Head cx={30} cy={12} />
+      <line x1={30} y1={17} x2={30} y2={36} />
+      <line x1={30} y1={22} x2={36} y2={32} />
+      <line x1={30} y1={36} x2={30} y2={56} />
+      <g className="ra-knee-thigh">
+        <line x1={30} y1={36} x2={30} y2={46} />
+        <g className="ra-knee-shin">
+          <line x1={30} y1={46} x2={30} y2={56} />
+        </g>
+      </g>
+    </Figure>
+  );
+
+/** Front view. One straight leg rotates about its hip. `stair` swings it out
+ *  (abduction); `table` starts it out against the band and brings it back in. */
+const legSide =
+  (prop: 'stair' | 'table') =>
+  ({ size, className }: AnimProps) => (
+    <Figure size={size} loop={3} className={className}>
+      <Ground />
+      <Prop>
+        {prop === 'stair' ? (
+          <polyline points="4,56 4,48 12,48 12,40 20,40" />
+        ) : (
+          <>
+            <line x1={46} y1={36} x2={62} y2={36} />
+            <line x1={58} y1={36} x2={58} y2={56} />
+          </>
+        )}
+      </Prop>
+      <Head cx={28} />
+      <line x1={28} y1={17} x2={28} y2={38} />
+      <line x1={28} y1={22} x2={20} y2={34} />
+      <line x1={28} y1={22} x2={36} y2={34} />
+      <line x1={28} y1={38} x2={24} y2={56} />
+      <g className={prop === 'stair' ? 'ra-side-abduct' : 'ra-side-adduct'}>
+        <line x1={28} y1={38} x2={32} y2={56} />
+      </g>
+    </Figure>
+  );
+
+/**
+ * Side view, split stance, rocking from a back lunge (0%) to a front lunge
+ * (50%). Both feet stay planted, so each leg is a closed chain: the shin
+ * rotates about the fixed foot and the thigh, nested, about the knee, with
+ * angles solved per keyframe so the hip lands exactly on the translating
+ * torso. Keyframes are generated, linear, and share percentages — see the
+ * CSS block for why.
+ */
+const lunge = ({ size, className }: AnimProps) => (
+  <Figure size={size} loop={3.2} className={className}>
+    <Ground />
+    <g className="ra-lunge-body">
+      <Head cx={32} cy={11.9} />
+      <line x1={32} y1={16.9} x2={32} y2={35.9} />
+      <polyline points="32,21 37,28 33,34" />
+    </g>
+    <g className="ra-lunge-bs">
+      <line x1={20} y1={56} x2={28.3} y2={47.3} />
+      <g className="ra-lunge-bt">
+        <line x1={28.3} y1={47.3} x2={32} y2={35.9} />
+      </g>
+    </g>
+    <g className="ra-lunge-fs">
+      <line x1={44} y1={56} x2={40.3} y2={44.6} />
+      <g className="ra-lunge-ft">
+        <line x1={40.3} y1={44.6} x2={32} y2={35.9} />
+      </g>
+    </g>
+  </Figure>
+);
+
 export const ANIMATIONS: Record<string, (p: AnimProps) => ReactNode> = {
   bike,
   scapRetract,
@@ -729,6 +815,11 @@ export const ANIMATIONS: Record<string, (p: AnimProps) => ReactNode> = {
   openbook: openBook,
   momongaPullup,
   squat,
+  stepKneeRaise: kneeRaise(true),
+  bandKneeRaise: kneeRaise(false),
+  stepLegSide: legSide('stair'),
+  bandLegAdduct: legSide('table'),
+  lunge,
 };
 
 /** Renders the animation for a key, or a neutral placeholder if it is missing.

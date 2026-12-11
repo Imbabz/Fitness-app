@@ -117,6 +117,9 @@ export function Trailhead({
     lastTops.current = tops;
   }, [orderKey, dragId]);
 
+  // A fixed session's rows are plain rows, not buttons that do nothing.
+  const RowTag = session.fixed ? 'div' : 'button';
+
   // The route profile: consecutive stages grouped into their blocks.
   const profile: Array<{ block: Block; count: number }> = [];
   for (const ex of session.exercises) {
@@ -129,7 +132,7 @@ export function Trailhead({
     <div className="ridge-enter flex min-h-dvh flex-col px-5 pb-8 pt-[max(1rem,env(safe-area-inset-top))]">
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold ridge-label text-faint">
-          Session {session.id}
+          {session.mode === 'night' ? 'Tonight' : `Session ${session.id}`}
         </span>
         <button
           type="button"
@@ -167,7 +170,9 @@ export function Trailhead({
 
         <div className="mb-2 flex items-center justify-between gap-3">
           <p className="min-w-0 flex-1 text-xs text-faint">
-            Tap to swap, adjust or remove. Drag the handle to reorder.
+            {session.fixed
+              ? 'A physiotherapist’s prescription — run it as written.'
+              : 'Tap to swap, adjust or remove. Drag the handle to reorder.'}
           </p>
           {state.composition[session.id] && (
             <button
@@ -200,12 +205,17 @@ export function Trailhead({
                     : undefined
                 }
               >
-                <button
-                  type="button"
-                  onClick={() => setEditing(ex)}
-                  aria-label={`Adjust ${ex.name}`}
+                <RowTag
+                  {...(session.fixed
+                    ? {}
+                    : {
+                        type: 'button' as const,
+                        onClick: () => setEditing(ex),
+                        'aria-label': `Adjust ${ex.name}`,
+                      })}
                   className={[
-                    'flex w-full items-center gap-2.5 rounded-card border py-2 pl-2.5 pr-11 text-left transition-colors active:bg-raised',
+                    'flex w-full items-center gap-2.5 rounded-card border py-2 pl-2.5 text-left transition-colors',
+                    session.fixed ? 'pr-2.5' : 'pr-11 active:bg-raised',
                     ex.block === 'spine'
                       ? 'border-spine/40 bg-spine/[0.07]'
                       : 'border-line/60 bg-surface',
@@ -233,44 +243,52 @@ export function Trailhead({
                         ? BLOCK_LABEL[ex.block]
                         : ''}
                     </span>
-                    <SlidersHorizontal
-                      size={14}
-                      className={
-                        state.tuning[ex.id] ? 'text-accent' : 'text-faint/60'
-                      }
-                    />
+                    {!session.fixed && (
+                      <SlidersHorizontal
+                        size={14}
+                        className={
+                          state.tuning[ex.id] ? 'text-accent' : 'text-faint/60'
+                        }
+                      />
+                    )}
                   </span>
-                </button>
+                </RowTag>
 
-                {/* Its own pointer target, so a tap on the row still opens the
-                    sheet. `touch-none` stops the page scrolling under the drag. */}
-                <span
-                  role="button"
-                  tabIndex={-1}
-                  aria-label={`Reorder ${ex.name}`}
-                  onPointerDown={(e) => startDrag(e, ex.id)}
-                  onPointerMove={onDragMove}
-                  onPointerUp={endDrag}
-                  onPointerCancel={endDrag}
-                  className={`absolute inset-y-0 right-0 grid w-11 touch-none place-items-center ${
-                    dragging ? 'text-accent' : 'text-faint/50'
-                  }`}
-                >
-                  <GripVertical size={17} />
-                </span>
+                {!session.fixed && (
+                  <>
+                    {/* Its own pointer target, so a tap on the row still opens the
+                        sheet. `touch-none` stops the page scrolling under the drag. */}
+                    <span
+                      role="button"
+                      tabIndex={-1}
+                      aria-label={`Reorder ${ex.name}`}
+                      onPointerDown={(e) => startDrag(e, ex.id)}
+                      onPointerMove={onDragMove}
+                      onPointerUp={endDrag}
+                      onPointerCancel={endDrag}
+                      className={`absolute inset-y-0 right-0 grid w-11 touch-none place-items-center ${
+                        dragging ? 'text-accent' : 'text-faint/50'
+                      }`}
+                    >
+                      <GripVertical size={17} />
+                    </span>
+                  </>
+                )}
               </li>
             );
           })}
         </ul>
 
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-card border border-dashed border-line text-sm font-medium text-muted active:bg-raised"
-        >
-          <Plus size={16} />
-          Add an exercise
-        </button>
+        {!session.fixed && (
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-card border border-dashed border-line text-sm font-medium text-muted active:bg-raised"
+          >
+            <Plus size={16} />
+            Add an exercise
+          </button>
+        )}
       </div>
 
       {editing && (
