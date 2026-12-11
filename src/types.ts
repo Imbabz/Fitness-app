@@ -103,6 +103,14 @@ export interface Session {
   subtitle: string;
   durationMin: number;
   exercises: Exercise[];
+  /**
+   * Somebody else's prescription (the maman session): no swap, add, remove,
+   * reorder or tuning. The trailhead hides the controls and the context
+   * refuses the edits, so the guard does not live only in a view.
+   */
+  fixed?: boolean;
+  /** A seeded circuit format, used when the user has not set one of their own. */
+  circuit?: HiitConfig;
 }
 
 export interface LoggedSet {

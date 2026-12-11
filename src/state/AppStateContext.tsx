@@ -187,7 +187,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     (sessionId: string, edit: (ids: string[]) => string[] | null) => {
       setState((s) => {
         const seed = SESSION_BY_ID[sessionId];
-        if (!seed) return s;
+        if (!seed || seed.fixed) return s;
 
         const current = compositionOf(seed, s.composition);
         const next = edit(current);
@@ -247,7 +247,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setState((s) => {
         const session = tunedSession(s, sessionId);
         const seed = SESSION_BY_ID[sessionId];
-        if (!session || !seed) return s;
+        if (!session || !seed || seed.fixed) return s;
 
         // Read the positions off the resolved session, so what moves is what
         // the user is looking at, then write the whole order back.

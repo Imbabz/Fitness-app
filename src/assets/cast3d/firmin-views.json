@@ -1,0 +1,55 @@
+{
+ "R": 150,
+ "NZ": 420,
+ "H": 1.3,
+ "views": {
+  "0": {
+   "w": 242,
+   "axis": 120.0,
+   "src": "h-front-v0-cut.png",
+   "flip": false
+  },
+  "45": {
+   "w": 238,
+   "axis": 130.0,
+   "src": "h-f45-fl-v1-cut.png",
+   "flip": false
+  },
+  "90": {
+   "w": 169,
+   "axis": 84.0,
+   "src": "f-left-r5--cf-flux-2-klein-9b-cut.png",
+   "flip": false
+  },
+  "135": {
+   "w": 199,
+   "axis": 106.0,
+   "src": "f-34back-r5--cf-flux-2-klein-9b-cut.png",
+   "flip": false
+  },
+  "180": {
+   "w": 233,
+   "axis": 116.0,
+   "src": "f-back-r1--flux-kontext-pro-cut.png",
+   "flip": false
+  },
+  "225": {
+   "w": 211,
+   "axis": 106.0,
+   "src": "f-34back-r2--flux-2-klein-9b-cut.png",
+   "flip": false
+  },
+  "270": {
+   "w": 162,
+   "axis": 80.0,
+   "src": "f-right-r5--cf-flux-2-klein-4b-cut.png",
+   "flip": false
+  },
+  "315": {
+   "w": 238,
+   "axis": 107.0,
+   "src": "h-f45-fl-v1-cut.png",
+   "flip": true
+  }
+ }
+}

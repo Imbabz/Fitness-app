@@ -15,9 +15,12 @@ const FILTERS: Array<{ id: Filter; label: string }> = [
   { id: 'routine', label: 'Routine' },
 ];
 
+// Night sessions are not gym work; only the daily routine is "Routine". The
+// maman session therefore shows under All and nowhere else.
+const isNight = (id: string) => SESSION_BY_ID[id]?.mode === 'night';
 const matches = (entry: CompletedSession, filter: Filter) =>
   filter === 'all' ||
-  (filter === 'gym' ? entry.sessionId !== 'daily' : entry.sessionId === 'daily');
+  (filter === 'gym' ? !isNight(entry.sessionId) : entry.sessionId === 'daily');
 
 export function History() {
   const { state } = useApp();
@@ -157,7 +160,11 @@ function SessionRow({ entry }: { entry: CompletedSession }) {
         className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-raised"
       >
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-raised text-xs font-bold text-accent">
-          {entry.sessionId === 'daily' ? '·' : entry.sessionId}
+          {entry.sessionId === 'daily'
+            ? '·'
+            : session?.mode === 'night'
+              ? session.title.charAt(0)
+              : entry.sessionId}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium text-ink">

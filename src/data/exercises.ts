@@ -1,5 +1,6 @@
 import type { Exercise } from '../types';
 import { CIRCUIT_EXERCISES } from './circuit';
+import { MAMAN_EXERCISES } from './maman';
 
 /*
  * ─────────────────────────────────────────────────────────────────────────────
@@ -1328,10 +1329,11 @@ export const EXERCISES: Exercise[] = [
  * Every exercise resolvable by id — the gym library plus the circuit pool.
  *
  * `EXERCISES` stays the near-frozen programme and is what the pickers offer;
- * the circuit pool is only offered where a circuit is being built. But a logged
+ * the circuit pool is only offered where a circuit is being built, and the
+ * maman pool only in its own session. But a logged
  * set, a tuning entry and a stored composition are all just ids, so the lookup
  * has to cover both or a finished circuit would not render its own history.
  */
 export const EXERCISE_BY_ID: Record<string, Exercise> = Object.fromEntries(
-  [...EXERCISES, ...CIRCUIT_EXERCISES].map((e) => [e.id, e]),
+  [...EXERCISES, ...CIRCUIT_EXERCISES, ...MAMAN_EXERCISES].map((e) => [e.id, e]),
 );

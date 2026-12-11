@@ -1025,3 +1025,193 @@
     transform: rotate(-85deg);
   }
 }
+
+/* ── Rééducation maman ─────────────────────────────────────────────────── */
+.ra-knee-thigh {
+  transform-origin: 30px 36px;
+  animation-name: ra-knee-thigh;
+}
+.ra-knee-shin {
+  transform-origin: 30px 46px;
+  animation-name: ra-knee-shin;
+}
+/* Same percentages on both: the shin cancels the thigh exactly. */
+@keyframes ra-knee-thigh {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  42%,
+  62% {
+    transform: rotate(-90deg);
+  }
+}
+@keyframes ra-knee-shin {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  42%,
+  62% {
+    transform: rotate(90deg);
+  }
+}
+
+.ra-side-abduct,
+.ra-side-adduct {
+  transform-origin: 28px 38px;
+}
+.ra-side-abduct {
+  animation-name: ra-side-abduct;
+}
+.ra-side-adduct {
+  animation-name: ra-side-adduct;
+}
+@keyframes ra-side-abduct {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  42%,
+  62% {
+    transform: rotate(-32deg);
+  }
+}
+/* Starts out to the side where the band pulls, works back in to the other leg. */
+@keyframes ra-side-adduct {
+  0%,
+  100% {
+    transform: rotate(-32deg);
+  }
+  42%,
+  62% {
+    transform: rotate(0deg);
+  }
+}
+
+/*
+ * Lunge: generated closed-chain keyframes (16 steps). The easing is baked into
+ * the keyframe spacing (s = -cos 2πt), so each step runs linear — ease-in-out
+ * per step would stall the figure at every keyframe.
+ */
+.ridge-anim .ra-lunge-body,
+.ridge-anim .ra-lunge-fs,
+.ridge-anim .ra-lunge-ft,
+.ridge-anim .ra-lunge-bs,
+.ridge-anim .ra-lunge-bt {
+  animation-timing-function: linear;
+}
+.ra-lunge-body {
+  animation-name: ra-lunge-body;
+}
+.ra-lunge-fs {
+  transform-origin: 44px 56px;
+  animation-name: ra-lunge-fs;
+}
+.ra-lunge-ft {
+  transform-origin: 40.3px 44.6px;
+  animation-name: ra-lunge-ft;
+}
+.ra-lunge-bs {
+  transform-origin: 20px 56px;
+  animation-name: ra-lunge-bs;
+}
+.ra-lunge-bt {
+  transform-origin: 28.3px 47.3px;
+  animation-name: ra-lunge-bt;
+}
+@keyframes ra-lunge-body {
+  0% { transform: translate(-6.00px, 5.15px); }
+  6.25% { transform: translate(-5.54px, 4.61px); }
+  12.5% { transform: translate(-4.24px, 3.26px); }
+  18.75% { transform: translate(-2.30px, 1.57px); }
+  25% { transform: translate(0.00px, 0.01px); }
+  31.25% { transform: translate(2.30px, 1.57px); }
+  37.5% { transform: translate(4.24px, 3.26px); }
+  43.75% { transform: translate(5.54px, 4.61px); }
+  50% { transform: translate(6.00px, 5.15px); }
+  56.25% { transform: translate(5.54px, 4.61px); }
+  62.5% { transform: translate(4.24px, 3.26px); }
+  68.75% { transform: translate(2.30px, 1.57px); }
+  75% { transform: translate(0.00px, 0.01px); }
+  81.25% { transform: translate(-2.30px, 1.57px); }
+  87.5% { transform: translate(-4.24px, 3.26px); }
+  93.75% { transform: translate(-5.54px, 4.61px); }
+  100% { transform: translate(-6.00px, 5.15px); }
+}
+@keyframes ra-lunge-fs {
+  0% { transform: rotate(-19.46deg); }
+  6.25% { transform: rotate(-17.75deg); }
+  12.5% { transform: rotate(-13.14deg); }
+  18.75% { transform: rotate(-6.84deg); }
+  25% { transform: rotate(-0.03deg); }
+  31.25% { transform: rotate(19.72deg); }
+  37.5% { transform: rotate(32.66deg); }
+  43.75% { transform: rotate(41.00deg); }
+  50% { transform: rotate(43.95deg); }
+  56.25% { transform: rotate(41.00deg); }
+  62.5% { transform: rotate(32.66deg); }
+  68.75% { transform: rotate(19.72deg); }
+  75% { transform: rotate(-0.03deg); }
+  81.25% { transform: rotate(-6.84deg); }
+  87.5% { transform: rotate(-13.14deg); }
+  93.75% { transform: rotate(-17.75deg); }
+  100% { transform: rotate(-19.46deg); }
+}
+@keyframes ra-lunge-ft {
+  0% { transform: rotate(-0.01deg); }
+  6.25% { transform: rotate(-0.01deg); }
+  12.5% { transform: rotate(-0.01deg); }
+  18.75% { transform: rotate(-0.01deg); }
+  25% { transform: rotate(-0.01deg); }
+  31.25% { transform: rotate(-33.09deg); }
+  37.5% { transform: rotate(-53.13deg); }
+  43.75% { transform: rotate(-65.63deg); }
+  50% { transform: rotate(-70.00deg); }
+  56.25% { transform: rotate(-65.63deg); }
+  62.5% { transform: rotate(-53.13deg); }
+  68.75% { transform: rotate(-33.09deg); }
+  75% { transform: rotate(-0.01deg); }
+  81.25% { transform: rotate(-0.01deg); }
+  87.5% { transform: rotate(-0.01deg); }
+  93.75% { transform: rotate(-0.01deg); }
+  100% { transform: rotate(-0.01deg); }
+}
+@keyframes ra-lunge-bs {
+  0% { transform: rotate(26.05deg); }
+  6.25% { transform: rotate(24.63deg); }
+  12.5% { transform: rotate(20.48deg); }
+  18.75% { transform: rotate(13.38deg); }
+  25% { transform: rotate(0.04deg); }
+  31.25% { transform: rotate(6.84deg); }
+  37.5% { transform: rotate(13.14deg); }
+  43.75% { transform: rotate(17.75deg); }
+  50% { transform: rotate(19.47deg); }
+  56.25% { transform: rotate(17.75deg); }
+  62.5% { transform: rotate(13.14deg); }
+  68.75% { transform: rotate(6.84deg); }
+  75% { transform: rotate(0.04deg); }
+  81.25% { transform: rotate(13.38deg); }
+  87.5% { transform: rotate(20.48deg); }
+  93.75% { transform: rotate(24.63deg); }
+  100% { transform: rotate(26.05deg); }
+}
+@keyframes ra-lunge-bt {
+  0% { transform: rotate(-70.00deg); }
+  6.25% { transform: rotate(-65.63deg); }
+  12.5% { transform: rotate(-53.13deg); }
+  18.75% { transform: rotate(-33.09deg); }
+  25% { transform: rotate(-0.01deg); }
+  31.25% { transform: rotate(-0.01deg); }
+  37.5% { transform: rotate(-0.01deg); }
+  43.75% { transform: rotate(-0.01deg); }
+  50% { transform: rotate(-0.01deg); }
+  56.25% { transform: rotate(-0.01deg); }
+  62.5% { transform: rotate(-0.01deg); }
+  68.75% { transform: rotate(-0.01deg); }
+  75% { transform: rotate(-0.01deg); }
+  81.25% { transform: rotate(-33.09deg); }
+  87.5% { transform: rotate(-53.13deg); }
+  93.75% { transform: rotate(-65.63deg); }
+  100% { transform: rotate(-70.00deg); }
+}

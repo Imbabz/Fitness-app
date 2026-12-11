@@ -117,6 +117,26 @@ export const SESSIONS: Session[] = [
       'd-jefferson',
     ]),
   },
+  {
+    // The owner's mother's leg circuit, from her physiotherapist — see the
+    // header of data/maman.ts. Night, outside the A/B/C rotation and outside
+    // the daily streak. Run as a real circuit, as prescribed: one set of each,
+    // then back to the top, three times.
+    id: 'maman',
+    mode: 'night',
+    title: 'Rééducation maman',
+    subtitle: 'Jambe droite · escalier, fentes, élastiques',
+    durationMin: 20,
+    fixed: true,
+    circuit: { format: 'sequential', level: 'beginner', rounds: 3 },
+    exercises: pick([
+      'm-step-knee-raise',
+      'm-step-leg-side',
+      'm-lunge-rock',
+      'm-band-knee-raise',
+      'm-band-adduct',
+    ]),
+  },
 ];
 
 export const SESSION_BY_ID: Record<string, Session> = Object.fromEntries(
@@ -125,6 +145,8 @@ export const SESSION_BY_ID: Record<string, Session> = Object.fromEntries(
 
 export const GYM_SESSIONS = SESSIONS.filter((s) => s.mode === 'day');
 export const DAILY_SESSION = SESSION_BY_ID['daily'] as Session;
+/** Other evening sessions, offered beside the daily routine. */
+export const EXTRA_NIGHT_SESSIONS = SESSIONS.filter((s) => s.mode === 'night' && s.id !== 'daily');
 
 /** The A → B → C rotation, in order. */
 export const ROTATION: Array<'A' | 'B' | 'C'> = ['A', 'B', 'C'];

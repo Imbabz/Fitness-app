@@ -24,23 +24,6 @@ import campRepos from '../assets/adventures/bivouac/plaque-repos.webp';
 import campSommet from '../assets/adventures/bivouac/plaque-sommet.webp';
 import tente from '../assets/adventures/bivouac/tente.webp';
 import bois from '../assets/adventures/bivouac/bois.webp';
-import fWalkC from '../assets/adventures/firmin/walk-c.webp';
-import fWalkN from '../assets/adventures/firmin/walk-n.webp';
-import fIdleC from '../assets/adventures/firmin/idle-c.webp';
-import fIdleN from '../assets/adventures/firmin/idle-n.webp';
-import fHammerC from '../assets/adventures/firmin/hammer-c.webp';
-import fHammerN from '../assets/adventures/firmin/hammer-n.webp';
-import fKneelC from '../assets/adventures/firmin/kneel_blow-c.webp';
-import fKneelN from '../assets/adventures/firmin/kneel_blow-n.webp';
-import fFluteC from '../assets/adventures/firmin/flute-c.webp';
-import fFluteN from '../assets/adventures/firmin/flute-n.webp';
-import jTrotC from '../assets/adventures/jack/trot-c.webp';
-import jTrotN from '../assets/adventures/jack/trot-n.webp';
-import jSitC from '../assets/adventures/jack/sit-c.webp';
-import jSitN from '../assets/adventures/jack/sit-n.webp';
-import jLieC from '../assets/adventures/jack/lie-c.webp';
-import jLieN from '../assets/adventures/jack/lie-n.webp';
-import { FIRMIN_ASPECT, JACK_ASPECT, JACK_H } from './characters';
 import skyDusk from '../assets/hours/doree.webp';
 import skyNight from '../assets/hours/nuit.webp';
 // Les cartes de normales : le relief de chaque image peinte, pour que la lumière
@@ -85,23 +68,16 @@ export interface SceneSpec {
   poses?: Array<{ at: number; src: string; x: number; h: number }>;
   foreground: Array<{ src: string; normal?: string; x: number; bottom: number; h: number; flip?: boolean }>;
   /**
-   * Le personnage, en planches de sprites rendues depuis son modèle 3D : pour
-   * chaque geste, une planche de couleur et une de normales. `plan` donne le
-   * geste de chaque moment de l'histoire, réparti sur les étapes de la séance.
+   * Firmin et Jack, en volume (journey/cast3d) : les modèles de la scène du soir.
+   * `plan` donne le geste de chaque moment de l'histoire, réparti sur les étapes ;
+   * `x` (en %) et `depth` les placent comme les plans peints ; `h` est la hauteur de
+   * Firmin en pixels de la scène CSS, et Jack est à la même échelle.
    */
-  characters?: Array<{
-    actions: Record<string, { c: string; n: string }>;
-    plan: string[];
-    cols: number;
-    rows: number;
-    fps: number;
-    frameAspect: number;
-    x: number;
+  cast?: {
     h: number;
-    depth: number;
-    /** Les gestes qui suivent la musique (la flûte) : rythme et balancement. */
-    musical?: string[];
-  }>;
+    firmin: { x: number; depth: number; plan: string[] };
+    jack: { x: number; depth: number; plan: string[] };
+  };
 }
 
 export interface Adventure {
@@ -310,7 +286,7 @@ const CAMP: Adventure = {
   // Deux lignes au plus, au présent. Firmin fait des gestes d'histoire, jamais
   // ceux de l'exercice : la démonstration, c'est la vignette.
   beats: {
-    'd-cat-cow': 'Firmin reaches the clearing as the light goes. Jack runs ahead through the heather.',
+    'd-cat-cow': 'Firmin reaches the clearing as the light goes. Jack is already there, lying in the heather.',
     'd-cobra': 'He unrolls the canvas and lifts the ridge pole. The tent rises, slowly.',
     'd-deadbug': 'One peg, then the opposite one. Jack watches every blow.',
     'd-side-plank': 'A guy line pulled taut, then the other. The tent stands still in the wind.',
@@ -334,43 +310,16 @@ const CAMP: Adventure = {
       { src: feu, x: 66, bottom: 8, h: 96, depth: 0.8, at: 5 / 6, glow: true },
     ],
     poses: [],
-    // Firmin et Jack, rendus depuis leurs modèles 3D (tools/firmin.py, tools/jack.py).
-    characters: [
-      {
-        actions: {
-          walk: { c: fWalkC, n: fWalkN },
-          idle: { c: fIdleC, n: fIdleN },
-          hammer: { c: fHammerC, n: fHammerN },
-          kneel: { c: fKneelC, n: fKneelN },
-          flute: { c: fFluteC, n: fFluteN },
-        },
-        plan: ['walk', 'idle', 'hammer', 'hammer', 'idle', 'kneel', 'flute'],
-        musical: ['flute'],
-        cols: 4,
-        rows: 3,
-        fps: 10,
-        frameAspect: FIRMIN_ASPECT,
-        x: 49,
-        h: 124,
-        depth: 0.77,
-      },
-      {
-        actions: {
-          trot: { c: jTrotC, n: jTrotN },
-          sit: { c: jSitC, n: jSitN },
-          lie: { c: jLieC, n: jLieN },
-        },
-        plan: ['trot', 'sit', 'sit', 'lie', 'sit', 'lie', 'lie'],
-        cols: 4,
-        rows: 3,
-        fps: 9,
-        frameAspect: JACK_ASPECT,
-        // À gauche de Firmin, devant la tente : jamais sous lui quand il s'assoit.
-        x: 40,
-        h: JACK_H,
-        depth: 0.8,
-      },
-    ],
+    // Firmin et Jack, en volume : les modèles de la scène du soir (Firmin v11, Jack v5).
+    // Jack est sculpté couché : il le reste toute l'histoire, et lève la tête quand il y
+    // a quelque chose à regarder — les piquets, la flamme. La flûte est le geste assis
+    // de la scène du soir, joué en direct avec la musique.
+    cast: {
+      h: 124,
+      firmin: { x: 49, depth: 0.77, plan: ['walk', 'idle', 'hammer', 'hammer', 'idle', 'kneel', 'flute'] },
+      // à gauche de Firmin, devant la tente : jamais sur ses pieds ni sur sa bûche
+      jack: { x: 30, depth: 0.8, plan: ['watch', 'watch', 'watch', 'lie', 'lie', 'watch', 'lie'] },
+    },
     foreground: [],
   },
 };

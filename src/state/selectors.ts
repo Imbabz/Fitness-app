@@ -8,8 +8,15 @@ import { hiitSession, resolveSession } from './tuning';
 /** Progression thresholds differ by block and must not be unified. */
 export const PROGRESSION_THRESHOLD = { main: 2, spine: 4 } as const;
 
+const inRotation = (id: string) => (ROTATION as string[]).includes(id);
+
+/**
+ * A, B and C only. Filtering out just 'daily' let anything else — a circuit,
+ * the maman session — count as "the last gym session", and nextSessionId then
+ * fell back to A because that id is not in the rotation.
+ */
 export function gymHistory(state: AppState): CompletedSession[] {
-  return state.history.filter((h) => h.sessionId !== 'daily');
+  return state.history.filter((h) => inRotation(h.sessionId));
 }
 
 /** Next in the A → B → C cycle after the last gym session completed. */
@@ -52,7 +59,9 @@ export function tunedSession(state: AppState, sessionId: string): Session | null
   if (!session) return null;
   // Interval mode applies after composition and tuning, so a swapped-in
   // exercise becomes part of the circuit like any other.
-  return hiitSession(resolveSession(session, state), state.hiit[sessionId]);
+  // A fixed session is somebody else's prescription: nothing stored applies.
+  if (session.fixed) return hiitSession(session, session.circuit);
+  return hiitSession(resolveSession(session, state), state.hiit[sessionId] ?? session.circuit);
 }
 
 export function dailyDoneOn(state: AppState, date: string): boolean {
@@ -79,7 +88,7 @@ export function weekStrip(state: AppState): Array<{
     const done = sessionsOn(state, date);
     return {
       date,
-      gym: done.find((d) => d.sessionId !== 'daily')?.sessionId ?? null,
+      gym: done.find((d) => SESSION_BY_ID[d.sessionId]?.mode !== 'night')?.sessionId ?? null,
       daily: done.some((d) => d.sessionId === 'daily'),
     };
   });

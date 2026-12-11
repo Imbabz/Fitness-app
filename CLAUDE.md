@@ -35,6 +35,12 @@ These are not preferences. Breaking them breaks the product.
    transcribed from a physiotherapist's printed programme (UCL, Pré-EDD). The
    McGill curl-up was proposed and **declined**.
 
+   Separately, five items prefixed `m-` live in their own pool
+   (`src/data/maman.ts`), not in `EXERCISES`: the owner's mother's leg
+   rehabilitation circuit, added at the owner's request as its own fixed evening
+   session. They are outside the pickers on purpose and the session cannot be
+   edited — the same standing as the `p-` items, someone else's prescription.
+
    A request for a new exercise is sometimes a request for one that already
    exists. The seated sciatic slider was asked for and was already in the
    library as `d-nerve-glide`; adding a second copy would have split its logged
@@ -188,8 +194,13 @@ These are not preferences. Breaking them breaks the product.
   No animation libraries, no Lottie, no GIFs, no video.
 - The story scene is a WebGL multiplane camera (`CampSceneGL`): painted 2D
   layers placed at real depths, lit through per-image normal maps, with depth
-  of field, light rays and bloom. Character motion is painted poses and short
-  drawn frame loops, never video. It renders at 24 fps at most and stops when
+  of field, light rays and bloom. Firmin and Jack are the live, skinned 3D
+  models of the evening scene (`journey/cast3d/`), lit by the same uniforms as
+  the painted layers. `rig.js`, `jack-rig.js` and `gestures.js` are copied
+  verbatim from `Magellan/prototypes/firmin-3d`, so a new iteration of the
+  model reaches the app by copying files, never by re-rendering anything. Their
+  data (about 8 MB) is precached like every asset but only decoded when the
+  camp scene opens. Never video. It renders at 24 fps at most and stops when
   off screen or hidden. The CSS scene (`CampScene`) is the fallback: shown
   while the module loads, without WebGL, on context loss, and under
   `prefers-reduced-motion`. Keep both working.
