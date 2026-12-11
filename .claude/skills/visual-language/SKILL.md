@@ -37,6 +37,8 @@ information médicale — une crête au loin, de la brume, un ciel — il est li
 | Une illustration figurative : couverture de séance, carte d'un lieu | **Modèle d'images** (Cloudflare Workers AI) | Aucune formule ne produit une image qui doit être *belle* |
 | Une texture de surface : fibre de papier, grain | **Motif SVG cuit une fois**, jamais un filtre en direct | Un `feTurbulence` qui tourne à chaque image coûte le GPU du téléphone |
 
+> Exception décidée par le propriétaire (décembre 2026) : l'**icône PWA** est une peinture générée (Cloudflare, `tools/icon/gen_icon.py`), choisie parmi plusieurs. Ne pas la « corriger » en SVG sans lui demander.
+
 ## Le test qui tranche
 
 **Si l'objet doit être *beau* et pas seulement *juste*, c'est du figuratif,
