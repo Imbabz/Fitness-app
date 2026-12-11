@@ -2,22 +2,16 @@
 
 Rien ici n'entre dans l'app : ce sont les scripts qui fabriquent ses images.
 
-- **Firmin et Jack (planches actuelles)** — rendues depuis les modèles v11 de
-  Firmin et v5 de Jack, ceux de la scène du soir (pièces séparées liées chacune
-  à leurs os, collisions vérifiées). La chaîne vit dans le dépôt Magellan,
-  `prototypes/firmin-3d/` : `gestures.js` (les gestes en boucle sur le squelette
-  v11 : marcher avec le bâton, attendre, planter un piquet, souffler sur le feu,
-  jouer de la flûte ; Jack couché qui se repose ou lève la tête), `sprite.js` (la
-  couleur peinte sans lumière et les normales en espace caméra, caméra
-  orthographique commune aux deux personnages, le sol coupe ce qui passe dessous),
-  `make-sheets.mjs` (16 images par geste, recadrées sur une boîte commune par
-  personnage, assemblées en planches 4×4). Les bras contournent le buste et la
-  barbe (même capsules que la scène) ; chaque boucle se raccorde à 0 mm.
-  `bash build-sprite.sh && node make-sheets.mjs 200`, puis copier `sheets/` dans
-  `src/assets/adventures/` et reporter les tailles de `sheets/meta.json` dans
-  `src/data/characters.ts`.
+- **Firmin et Jack** — ce ne sont plus des planches : ce sont les modèles 3D de la
+  scène du soir, en direct dans la clairière (`src/journey/cast3d/`). Le modèle
+  s'itère dans le dépôt Magellan, `prototypes/firmin-3d/` ; pour faire passer une
+  nouvelle version dans l'app, copier tels quels `rig.js`, `jack-rig.js` et
+  `gestures.js` dans `src/journey/cast3d/`, et les données (`rig11/`, `tex11/`,
+  `jack5/`, renommées `firmin-*` / `jack-*`, les `.bin.gz` en `.bin`) dans
+  `src/assets/cast3d/`. Les tests du prototype (collisions, fluidité, raccords des
+  gestes : `test11.mjs`, `smooth-sprite.mjs`) restent la vérification.
 - `firmin.py`, `jack.py` — la génération précédente (modèle tourné dans Blender,
-  sprites 4×3). Gardés pour mémoire ; ils ne produisent plus les planches de l'app.
+  rendu en planches de sprites). Gardés pour mémoire ; l'app ne les utilise plus.
 - `make_normal.py` — la carte de normales d'une image peinte, pour que la
   scène WebGL l'éclaire : `python make_normal.py <image> <sortie> [force]`
   (numpy + Pillow).

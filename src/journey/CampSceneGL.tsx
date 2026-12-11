@@ -7,6 +7,7 @@ import {
   RepeatWrapping,
   CanvasTexture,
   CircleGeometry,
+  Group,
   Color,
   HalfFloatType,
   MathUtils,
@@ -37,6 +38,7 @@ import {
 import type { SceneSpec } from '../data/adventures';
 import { reveal, storyStage } from './CampScene';
 import { musicLevel } from '../lib/audio';
+import { makeCast } from './cast3d/cast3d';
 import { normalFromAlpha, paintForest, paintForeground, paintGround, paintNearPine, paintPeaks, paintSky, PALETTE, type Hour } from './campArt';
 
 /*
@@ -505,32 +507,34 @@ export default function CampSceneGL({
     if (fireMesh) glow.position.set(fireMesh.position.x, GROUND + 0.6, fireMesh.position.z + 0.2);
     scene.add(glow);
 
-    // Le premier plan, tout près de l'objectif : flou, sombre, il bouge le plus.
-    // Le montagnard : un sprite animé rendu depuis son modèle 3D. Couleur et
-    // normales défilent ensemble, si bien que le feu et la lune l'éclairent
-    // comme tout le reste. Un geste par étape, jamais un mouvement d'exercice.
-    // Les personnages : des sprites animés rendus depuis leurs modèles 3D.
-    // Couleur et normales défilent ensemble, si bien que le feu et la lune les
-    // éclairent comme tout le reste. Un geste par étape, jamais un mouvement
-    // d'exercice.
-    const cast = (spec.characters ?? []).map((ch) => {
-      const frames: Record<string, { c: Texture; n: Texture }> = {};
-      for (const [name, a] of Object.entries(ch.actions)) {
-        const c = tex(a.c);
-        const n = tex(a.n);
-        n.colorSpace = NoColorSpace;
-        frames[name] = { c, n };
-      }
-      const first = frames[ch.plan[0]!]!;
-      const z = zOf(ch.depth);
-      const vh = visibleHeight(z);
-      const h = (ch.h / CSS_SCENE_H) * vh;
-      const halfW = (vh / 2) * 1.22;
-      const mesh = panel(first.c, h, ch.frameAspect, (ch.x / 100 - 0.5) * 2 * halfW + 0.4, z, { nmap: first.n });
-      mesh.position.y = GROUND - h * 0.02;
-      addShadow(mesh);
-      return { ch, frames, mesh, clock: 0 };
-    });
+    // Firmin et Jack, en volume (cast3d) : les modèles de la scène du soir, posés
+    // à leur place dans la clairière, éclairés par le même ciel et le même feu.
+    // Un geste par étape, jamais un mouvement d'exercice.
+    renderer.localClippingEnabled = true;   // le sol coupe ce qui passe dessous (le manteau à genoux)
+    const castSpec = spec.cast;
+    const cast = castSpec ? makeCast(light, GROUND) : null;
+    const castShadows: Array<{ blob: Mesh; of: Group; w: number }> = [];
+    if (cast && castSpec) {
+      scene.add(cast.group);
+      const place = (g: Group, x: number, depth: number, yaw: number, width: number) => {
+        const z = zOf(depth);
+        const vh = visibleHeight(z);
+        // l'échelle : Firmin (1,36 m avec la capuche) fait castSpec.h px de la scène CSS
+        const s = ((castSpec.h / CSS_SCENE_H) * vh) / 1.36;
+        const halfW = (vh / 2) * 1.22;
+        g.position.set((x / 100 - 0.5) * 2 * halfW + 0.4, GROUND, z);
+        g.scale.setScalar(s);
+        g.rotation.y = yaw;
+        const blob = new Mesh(blobGeo, keep(new MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false })));
+        blob.rotation.x = -Math.PI / 2;
+        scene.add(blob);
+        castShadows.push({ blob, of: g, w: width * s });
+      };
+      // tournés vers le feu (à droite), de trois-quarts
+      place(cast.firmin, castSpec.firmin.x, castSpec.firmin.depth, 0.62, 0.6);
+      place(cast.jack, castSpec.jack.x, castSpec.jack.depth, Math.PI - 0.42, 0.8);
+      keep(cast);
+    }
     let level = 0;
 
     // Le premier plan peint : bruyère, herbes hautes, un rocher, tout près.
@@ -584,6 +588,7 @@ export default function CampSceneGL({
     let p = live.current.stageIndex / Math.max(1, live.current.stageCount - 1);
     let raf = 0;
     let last = 0;
+    let prevNow = performance.now();
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
@@ -653,28 +658,17 @@ export default function CampSceneGL({
 
       // Le niveau de la musique, lissé : Firmin joue avec elle.
       level += (musicLevel() - level) * 0.15;
-      for (const actor of cast) {
-        const { ch, frames, mesh } = actor;
-        // Le geste de l'étape, joué en boucle à son rythme de dessin animé.
-        const k = Math.round((L.stageIndex / lastStage) * (ch.plan.length - 1));
-        const name = ch.plan[k]!;
-        const t = frames[name]!;
-        const u = (mesh.material as ShaderMaterial).uniforms;
-        u.map!.value = t.c;
-        u.map2!.value = t.c; // le même dessin de jour comme de nuit
-        u.nmap!.value = t.n;
-        const musical = ch.musical?.includes(name) ?? false;
-        // Avec la musique, la flûte suit le niveau : plus vive quand ça joue,
-        // plus lente dans le silence, et le corps se balance avec la phrase.
-        const speed = musical ? 0.55 + level * 0.9 : 1;
-        actor.clock += (1000 / 24 / 1000) * ch.fps * speed;
-        const f = Math.floor(actor.clock) % (ch.cols * ch.rows);
-        const cw = 1 / ch.cols;
-        const rh = 1 / ch.rows;
-        // Une planche se lit de haut en bas ; une texture, de bas en haut.
-        u.uRect!.value = [(f % ch.cols) * cw, 1 - (Math.floor(f / ch.cols) + 1) * rh, cw, rh];
-        mesh.rotation.z = musical ? Math.sin(now / 900) * 0.025 * (0.35 + level) : 0;
+      if (cast && castSpec) {
+        // Le geste de l'étape, réparti sur les étapes de la routine.
+        const at = (plan: string[]) => plan[Math.round((L.stageIndex / lastStage) * (plan.length - 1))]!;
+        cast.update(now, (now - prevNow) / 1000, at(castSpec.firmin.plan), at(castSpec.jack.plan), level);
+        for (const { blob, of, w } of castShadows) {
+          blob.visible = of.visible;
+          blob.position.set(of.position.x, GROUND + 0.01, of.position.z + 0.05);
+          blob.scale.set(w, Math.max(0.2, w * 0.32), 1);
+        }
       }
+      prevNow = now;
 
       // Le feu vacille sur deux rythmes qui ne se répètent jamais tout à fait.
       if (fireMesh && fire > 0) fireMesh.scale.y = 1 + Math.sin(now / 90) * 0.03 + Math.sin(now / 37) * 0.02;
